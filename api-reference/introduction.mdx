@@ -1,33 +1,82 @@
 ---
 title: 'Introduction'
-description: 'Example section for showcasing API endpoints'
+description: 'Save links, notes and files to Stacks from your own scripts and apps, and read back what you saved.'
 ---
 
+The Stacks REST API works on your own Stacks library: your saves (links), pages (notes), files, collections and workspaces. Use it to save from tools Stacks doesn't connect to yet, or to read your saves into something else.
+
 <Note>
-  If you're not looking to build API reference documentation, you can delete
-  this section by removing the api-reference folder.
+Want Claude or ChatGPT to search your saves? You don't need the API for that. Use the [Stacks connector](https://betterstacks.com/help/claude-connector) instead: it signs in with your Stacks account, with no key to copy.
 </Note>
 
-## Welcome
+## Get an API key
 
-There are two ways to build API documentation: [OpenAPI](https://mintlify.com/docs/api-playground/openapi/setup) and [MDX components](https://mintlify.com/docs/api-playground/mdx/configuration). For the starter kit, we are using the following OpenAPI specification.
+1. Sign in at [app.betterstacks.com](https://app.betterstacks.com).
+2. Open **Settings → Developer** ([app.betterstacks.com/settings/developer](https://app.betterstacks.com/settings/developer)).
+3. Under **Create a new API key**, give the key a label and create it.
+4. Copy the key from **Your API keys**.
 
-<Card
-  title="Plant Store Endpoints"
-  icon="leaf"
-  href="https://github.com/mintlify/starter/blob/main/api-reference/openapi.json"
->
-  View the OpenAPI specification file
-</Card>
+Anyone with the key can read and change your library, so keep it out of public code and shared files. To stop a key working, delete it on the same page.
+
+## Base URL
+
+```
+https://api.betterstacks.com/api/v1
+```
 
 ## Authentication
 
-All API endpoints are authenticated using Bearer tokens and picked up from the specification file.
+Send your key in the `X-Authorization` header on every request. The key goes in as it is, with no `Bearer` prefix.
 
-```json
-"security": [
-  {
-    "bearerAuth": []
-  }
-]
+```bash
+curl https://api.betterstacks.com/api/v1/collections \
+  -H "X-Authorization: YOUR_API_KEY"
 ```
+
+A missing or wrong key returns `401 Unauthorized`.
+
+## Save a link
+
+```bash
+curl -X POST https://api.betterstacks.com/api/v1/links \
+  -H "X-Authorization: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "target_url": "https://example.com/article",
+    "title": "An article worth keeping",
+    "tags": ["research"]
+  }'
+```
+
+Only `target_url` is required. Stacks fetches the page's title, image and text in the background, the same as when you save from the browser extension. To put the save in a collection, add `"collection_ids": [123]`; without `repository_ids` it goes to your personal workspace.
+
+## Search your saves
+
+```bash
+curl "https://api.betterstacks.com/api/v1/links?query=pricing&per_page=20" \
+  -H "X-Authorization: YOUR_API_KEY"
+```
+
+`query` searches your saves; leave it out to list them. `page` and `per_page` page through the results (20 per page by default).
+
+## What you can do
+
+| Resource | Endpoints |
+|---|---|
+| Links (saves) | list and search, show, create, update, delete |
+| Pages (notes) | list, show, create, update, delete |
+| Files | list, show, upload, update, delete |
+| Collections | list, show, create, update, delete. A collection can be looked up by its id or its slug |
+
+Every endpoint works only on the key owner's own library. The pages in the sidebar list each endpoint's parameters, and you can try them from there with your key.
+
+## Errors
+
+| Status | Meaning |
+|---|---|
+| `401` | The `X-Authorization` header is missing, or the key doesn't exist |
+| `422` | The record wasn't found in your library, or the input wasn't valid. The body has an `errors` field |
+
+## Help
+
+Email [help@betterstacks.com](mailto:help@betterstacks.com) with the endpoint you called, what you sent (leave out your key) and the response you got.
